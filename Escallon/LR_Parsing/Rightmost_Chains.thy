@@ -1,8 +1,14 @@
-theory Rightmost_Chain
+section \<open>Rightmost Chains\<close>
+
+text \<open>A formalization of a decomposition of rightmost derivations.
+See Wilhelm et al., p. 107~\<^cite>\<open>WilhelmSH\<close> and Escall\'{o}n Tapias, p. 17~\<^cite>\<open>Escallon\<close>.\<close>
+
+theory Rightmost_Chains
   imports 
     Reduced_Cfg 
     Item_Pushdown_Automata
 begin
+
 
 inductive rm_chain :: "('a, 'b) Prods \<Rightarrow> ('a, 'b) syms \<Rightarrow> ('a, 'b) item list \<Rightarrow> ('a, 'b) syms 
                             \<Rightarrow> bool" 

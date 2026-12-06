@@ -17,15 +17,20 @@
 
 \begin{document}
 
-\title{LR(0) Parsing (Wilhelm, Seidl, Hack)}
+\title{$LR(0)$ Parsing (Wilhelm, Seidl, Hack)}
 \author{Felipe Escall\'{o}n Tapias}
 \maketitle
 
 \begin{abstract}
-This is a formalization of the LR(0) material from chapter 3.4 in the book
+This entry is a formalization of the $LR(0)$ material from chapter 3.4 in the book
 \emph{Compiler Design: Syntactic and Semantic Analysis} by Wilhelm, Seidl and Hack \cite{WilhelmSH}.
-A detailed presentation of this formalization can be found
-in the Bachelor's thesis by the author \cite{Escallon}.
+The main results of the formalization are the characterization theorem from the $LR(0)$ section in the
+book (a grammar is $LR(0)$ if and only if the canonical $LR(0)$ automaton $LR_0$ has no $LR(0)$-inadequate
+states), and a correctness proof for the parser derived from $LR_0$. The latter is not
+covered in the book and extends beyond it.
+
+A detailed presentation of this formalization can be found in the Bachelor's thesis by the 
+author \cite{Escallon}.
 \end{abstract}
 
 \tableofcontents

@@ -1,7 +1,13 @@
+section \<open>The Characteristic Finite Automaton and Canonical \<open>LR(0)\<close> Automaton\<close>
+
+text\<open>Definition of the characteristic finite automaton @{term char_fa} and the canonical \<open>LR(0)\<close>
+automaton @{term LR\<^sub>0}. Definition of reliable prefixes, and a proof of theorem 3.4.1 from the
+book~\<^cite>\<open>WilhelmSH\<close>.\<close>
+
 theory LR0_Automata
   imports 
     Item_Pushdown_Automata
-    Rightmost_Chain
+    Rightmost_Chains
 begin
 
 context Reduced_Cfg
@@ -14,7 +20,7 @@ notation I.step (infix \<open>\<turnstile>I\<close> 55)
 notation I.steps (infix \<open>\<turnstile>I*\<close> 55)
 notation I.stepn ( \<open>_ \<turnstile>I'(_') _\<close> 55)
 
-section \<open>The Characteristic Finite Automaton to a Context-Free Grammar\<close>
+subsection \<open>The Characteristic Finite Automaton\<close>
 
 definition char_fa :: "(('n, 't) sym, ('n, 't) item) nfa" where
   "char_fa \<equiv> let 
@@ -26,7 +32,7 @@ definition char_fa :: "(('n, 't) sym, ('n, 't) item) nfa" where
     \<lparr>nfa.states = It G', init = {[S' \<rightarrow> [] \<cdot> [Nt S]]}, final = completes (It G'), 
       nxt = \<Delta>, eps = \<E>\<rparr>"
 
-subsection \<open>Basic Properties\<close>
+subsubsection \<open>Basic Properties\<close>
 
 lemma states_char_fa [simp]: 
   "nfa.states char_fa = It G'"
@@ -142,7 +148,7 @@ next
   qed (use nxt_closed q_def in fastforce)+
 qed (use G'_def It_def finite_It[OF finite_G'] in fastforce)+
 
-subsection \<open>Properties of \<open>\<epsilon>\<close>-transitions and the \<open>\<epsilon>\<close>-closure\<close>
+subsubsection \<open>Properties of \<open>\<epsilon>\<close>-transitions and the \<open>\<epsilon>\<close>-closure\<close>
 
 lemma in_eps_char_imp_in_It:
   assumes "(p,q) \<in> nfa.eps char_fa"
@@ -215,7 +221,7 @@ next
   qed
 qed
 
-subsection \<open>Properties of \<open>char(G)\<close> computations\<close>
+subsubsection \<open>Properties of \<open>char(G)\<close> computations\<close>
 
 notation char_fa.step (infix \<open>\<turnstile>c\<close> 55)
 notation char_fa.steps (infix \<open>\<turnstile>c*\<close> 55)
@@ -311,7 +317,7 @@ proof -
   qed simp
 qed
 
-section \<open>Equivalences between \<open>char(G)\<close>, \<open>IPDA\<close>, and rightmost derivations\<close>
+subsection \<open>Equivalences between \<open>char(G)\<close>, \<open>IPDA\<close>, and rightmost derivations\<close>
 
 text \<open>Step 1: If \<open>char(G)\<close> reaches \<open>([A \<rightarrow> \<alpha>.\<beta>], \<epsilon>)\<close> with input \<open>\<gamma>\<close>, 
       \<open>\<gamma>\<close>  is a reliable prefix of G for \<open>[A \<rightarrow> \<alpha>.\<beta>]\<close>.\<close>
@@ -540,7 +546,7 @@ theorem char_derivers_ipda_iffs:
   \<longleftrightarrow> (\<exists>\<rho> v. ([A \<rightarrow> \<alpha> \<cdot> \<beta>] # \<rho>, v) \<turnstile>I* ([I.final_state], []) \<and> hist (rev \<rho>) = \<gamma>')"
   using char_imp_derivers derivers_imp_char char_iff_ipda by fastforce+
 
-section \<open>Reliable Prefixes\<close>
+subsection \<open>Reliable Prefixes\<close>
 
 text \<open>\<open>\<gamma>\<close> is a reliable prefix to \<open>[A \<rightarrow> \<alpha>.\<beta>]\<close> (or equivalently, \<open>[A \<rightarrow> \<alpha>.\<beta>]\<close> is valid for \<open>\<gamma>\<close>) 
       if there exists a rightmost derivation \<open>S' \<Rightarrow>r* \<gamma>'Aw \<Rightarrow>r \<gamma>'\<alpha>\<beta>w\<close> with \<open>\<gamma> = \<gamma>'\<alpha>\<close>:\<close>
@@ -592,12 +598,6 @@ qed
 lemma char_fa_init_valid_for_Nil [simp]:
   "reliable_prefix [S' \<rightarrow> [] \<cdot> [Nt S]] []"
   using char_eq_reliable_prefix by fast
-
-lemma char_fa_init_valid_imp_Nil:
-  assumes "reliable_prefix [S' \<rightarrow> [] \<cdot> [Nt S]] \<gamma>"
-  shows "\<gamma> = []"
-  using assms S'_derives_S'_imp_refl derivers_imp_derives 
-  by cases blast
 
 lemma S'_complete_reliable_imp_S:
   assumes "reliable_prefix [S' \<rightarrow> [Nt S] \<cdot> []] \<gamma>" 
@@ -801,7 +801,7 @@ proof -
 qed
 
 
-section \<open>The Canonical LR(0) Automaton\<close>
+subsection \<open>The Canonical LR(0) Automaton\<close>
 
 definition LR\<^sub>0 :: "(('n, 't) sym, ('n, 't) item set) dfa" where
   "LR\<^sub>0 \<equiv> dfa.Accessible_dfa char_fa.Power_dfa"
@@ -1036,16 +1036,6 @@ proof -
     using assms by argo
   ultimately show ?thesis using in_nxt_dfa_LR0_imp_shift_or_left_empty
       dfa_LR0.nxt assms by blast
-qed
-
-lemma dfa_LR0_init_reliable_Nil:
-  assumes "dfa.init LR\<^sub>0 = valids \<gamma>"
-  shows "\<gamma> = []"
-proof -
-  from assms have "reliable_prefix [S' \<rightarrow> [] \<cdot> [Nt S]] \<gamma>"   
-    by (metis char_fa_init_valid_for_Nil dfa_LR0.nextl.simps(1) mem_Collect_eq
-        nextl_dfa_LR0_is_valids valids_def)
-  with char_fa_init_valid_imp_Nil show ?thesis by simp
 qed
 
 end

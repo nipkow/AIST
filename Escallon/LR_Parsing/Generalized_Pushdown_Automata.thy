@@ -1,3 +1,8 @@
+section \<open>Generalized Pushdown Automata\<close>
+
+text \<open>A definition of pushdown automata which are able to read an arbitrary number of topmost stack
+symbols.\<close>
+
 theory Generalized_Pushdown_Automata
   imports
     Auxiliary
@@ -16,11 +21,6 @@ locale gpda =
       and nxt:        "(ps, a, qs) \<in> nxt M \<Longrightarrow> ps \<noteq> [] \<and> set ps \<subseteq> states M \<and> set qs \<subseteq> states M"
       and eps:        "(ps, qs) \<in> eps M \<Longrightarrow> ps \<noteq> [] \<and> set ps \<subseteq> states M \<and> set qs \<subseteq> states M"
       and finite:     "finite (states M)"
-(* 
-  Necessary only for L(GPDA) \<subseteq> L(PDA) to hold. 
-      and finite_nxt: "finite (nxt M)"
-      and finite_eps: "finite (eps M)"
-*)
 begin
 
 type_synonym ('s, 'b) config = "'s list \<times> 'b list"

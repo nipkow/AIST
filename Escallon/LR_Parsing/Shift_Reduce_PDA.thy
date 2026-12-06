@@ -1,3 +1,8 @@
+section \<open>The Shift-Reduce Pushdown Automaton\<close>
+
+text \<open>A GPDA which can work as an acceptor for a CFG. We prove its completeness, by which we later
+prove the \<open>LR(0)\<close> parser's completeness w.r.t.\ its grammar. See Escall\'{o}n Tapias, p. 50~\<^cite>\<open>Escallon\<close>.\<close>
+
 theory Shift_Reduce_PDA
   imports 
     Reduced_Cfg
@@ -19,10 +24,6 @@ locale srpda = Reduced_Cfg G for G :: "('n::fresh0, 't) Cfg" +
   fixes M :: "(('n, 't) srpda_state, 't) gpda"
   assumes srpda: "M = SRPDA G"
 begin
-
-lemma srpda_states [simp]:
-  "gpda.states M = UNIV"
-  using srpda unfolding SRPDA_def by simp
 
 lemma srpda_init [simp]:
   "gpda.init M = Init" 

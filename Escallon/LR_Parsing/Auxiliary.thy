@@ -1,68 +1,42 @@
 section \<open>Auxiliary Material\<close>
 
+text \<open>Various lemmas related to lists, derivations, and NFAs, among others.\<close>
+
 theory Auxiliary
   imports Context_Free_Grammar.Context_Free_Grammar Finite_Automata_HF.Finite_Automata_HF
 begin 
 
+lemma stepcnt_cases [consumes 1, case_names refl step]:
+  assumes "r\<^sup>*\<^sup>* a b"
+    "a = b \<Longrightarrow> P"
+    "\<And>n. (r ^^ Suc n) a b \<Longrightarrow> P"
+  shows P
+  using assms(1) by cases (use assms(2-) rtranclp_imp_relpowp in fastforce)+
+
 subsection \<open>Lists\<close>
-
-lemma list_of_subset:
-  assumes "A \<noteq> {}"
-  obtains xs where "set xs \<subseteq> A" "length xs = n"
-proof -
-  from assms obtain a where in_A: "a \<in> A" by blast
-  let ?xs = "replicate n a"
-  from in_A have "set ?xs \<subseteq> A" by fastforce
-  moreover have "length ?xs = n" by simp
-  ultimately show thesis using that by blast
-qed
-
-corollary take_diff:
-  "take n xs = take n ys \<Longrightarrow> take (n-m) xs = take (n-m) ys"
-by (meson diff_le_self take_cong_le)
 
 lemma list_app_eq_nonempty_cases[consumes 1, case_names left right]:
   assumes "as @ bs = xs @ y # ys"
   obtains 
     xs' where "as = xs @ y # xs'" "ys = xs' @ bs" |
     bs' where "xs = as @ bs'" "bs = bs' @ y # ys"
-using assms proof (induction as arbitrary: xs thesis)
-  case Nil
-  then show ?case by simp
-next
+  using assms proof (induction as arbitrary: xs thesis)
   case (Cons a as)
   show ?case 
     by (cases xs) (use Cons in auto)
-qed
+qed simp
 
 lemma last_of_Cons_idx_len_tl:
   "x = last (y # xs) \<Longrightarrow> x = (y # xs) ! (length xs)"
-  by (induction xs rule: rev_induct) auto
+  by (simp add: last_conv_nth)
 
-subsection \<open>Syms (generalize to all list types?)\<close>
-
-lemma syms_split_last_eq_imp_tl_eq:
-  assumes "\<alpha> @ Nt A # map Tm w = \<beta> @ Nt A # \<gamma> @ map Tm v"
-    "Nt A \<notin> set \<gamma>"
-  obtains u where "\<gamma> = map Tm u" "w = u@v"
-  using assms by(auto simp: append_eq_iffs)
+subsection \<open>Syms\<close>
 
 lemma syms_decomp_rightmost:
   assumes "\<alpha> @ Nt A # map Tm w = \<beta> @ \<gamma> @ \<delta> @ map Tm x"
     "Nt A \<in> set \<gamma>" "Nt A \<notin> set \<delta>"
   obtains \<eta> u v where "\<gamma> = \<eta> @ Nt A # map Tm u" "\<delta> = map Tm v"  "w = u@v@x"
-proof -
-  from split_list_last[OF assms(2)] obtain \<zeta> \<theta> where \<gamma>_decomp: "\<gamma> = \<zeta> @ Nt A # \<theta>" "Nt A \<notin> set \<theta>" 
-    by blast
-  with assms(1) have "\<alpha> @ Nt A # map Tm w = \<beta> @ \<zeta> @ Nt A # \<theta> @ \<delta> @ map Tm x" by simp
-  moreover from \<gamma>_decomp(2) assms(3) have "Nt A \<notin> set (\<theta>@\<delta>)" by simp
-  ultimately obtain y where y_defs: "\<theta>@\<delta> = map Tm y" "w = y @ x" 
-    using syms_split_last_eq_imp_tl_eq[of \<alpha> A _ "\<beta>@\<zeta>" "\<theta>@\<delta>" _] by auto
-  then obtain u v where "\<theta> = map Tm u" "\<delta> = map Tm v" "w = u@v@x" 
-    using append_eq_map_conv y_defs by (metis append.assoc)
-  then show thesis using that \<gamma>_decomp 
-    by blast
-qed
+  using assms by(auto simp: append_eq_iffs Cons_eq_map_conv)
 
 lemma syms_decomp_rightmost2:
   assumes "\<alpha> @ Nt A # map Tm w = \<beta> @ \<gamma> @ map Tm x"
@@ -94,32 +68,11 @@ lemma syms_split_rightmost:
   obtains \<beta> A u where "\<alpha> = \<beta> @ Nt A # map Tm u"
   using assms non_word_has_last_Nt in_Nts_syms by fastforce
 
-lemma rightmost_eq_tl_lt_imp_substring:
-  assumes "\<alpha> @ Nt X # map Tm w = \<alpha>' @ \<gamma> @ map Tm v"
-  obtains u where "w = u @ v"
-  using assms that by (cases "Nt X \<in> set \<gamma>")
-    ((meson syms_decomp_rightmost2),
-   (metis Tms_iff_no_Nts Un_iff append.assoc append_Nil in_set_conv_decomp 
-     set_append syms_decomp_rightmost[of \<alpha> X w "[]" \<alpha>' \<gamma> v]))
-
 lemma syms_split_tl:
   assumes "\<alpha> @ Nt X # \<beta> = \<alpha>' @ \<gamma> @ map Tm v"
   obtains \<beta>' where "\<beta> = \<beta>' @ map Tm v"
-proof -
-  consider (Tms) u where "\<beta> = map Tm u" | (rightmost) \<beta>' Y u where "\<beta> = \<beta>' @ Nt Y # map Tm u"
-    by (meson Tms_iff_no_Nts syms_split_rightmost)
-  then show thesis
-  proof cases
-    case Tms
-    then show ?thesis using rightmost_eq_tl_lt_imp_substring[OF assms[unfolded Tms]] that 
-      by fastforce
-  next
-    case rightmost
-    with assms[unfolded this] show ?thesis 
-      using rightmost_eq_tl_lt_imp_substring[of "\<alpha> @ Nt X # \<beta>'" Y u] 
-      by (metis append.assoc append_Cons map_append that)
-  qed
-qed
+  using assms by (metis (no_types, opaque_lifting) Tms_iff_no_Nt append_assoc
+      list_app_eq_nonempty_cases)
 
 lemma syms_split_leq:
   assumes "\<alpha> @ Nt X # \<beta> = \<alpha>' @ \<gamma> @ map Tm v"
@@ -169,22 +122,6 @@ lemma nonword_eq_append_map_Tm_cases:
               \<alpha>'' where "\<alpha>' = \<alpha> @ Nt X # \<alpha>''" "\<beta> = \<alpha>'' @ \<gamma> @ map Tm v"
   by (cases "length \<alpha>' \<le> length \<alpha>")  
     (meson assms that syms_split_leq syms_split_gt not_le_imp_less)+
-
-lemma rm_eq_append_cases[case_names left right]:
-  assumes "\<alpha> @ Nt X # map Tm w = \<beta> @ \<gamma>"
-  obtains u v where "\<beta> = \<alpha> @ Nt X # map Tm u" "\<gamma> = map Tm v" "w = u @ v" |
-          \<delta> where "\<alpha> = \<beta> @ \<delta>" "\<delta> @ Nt X # map Tm w = \<gamma>"
-proof (cases "Nt X \<in> set \<gamma>")
-  case True
-  with syms_decomp_rightmost[of \<alpha> X w \<beta> \<gamma> "[]" "[]"]
-  show ?thesis using assms using that(2) by force
-next
-  case False
-  with assms have "Nt X \<in> set \<beta>" 
-    by (metis in_set_conv_decomp Un_iff set_append)
-  with syms_decomp_rightmost[of \<alpha> X w "[]" \<beta> \<gamma> "[]"]
-  show ?thesis using False that(1) Cons_eq_appendI assms by force
-qed
 
 lemma eq_tl_lt_imp_substring:
   assumes "\<alpha> @ map Tm x = \<beta> @ map Tm y"
@@ -255,13 +192,6 @@ qed simp
 
 subsection \<open>Rightmost derivations\<close>
 
-lemma deriver_imp_handle:
-  assumes "P \<turnstile> \<beta> @ Nt A#map Tm u \<Rightarrow>r \<gamma> @ Nt X#map Tm v"
-  obtains \<alpha> where "\<beta>@\<alpha>@map Tm u = \<gamma> @ Nt X#map Tm v"
-    "(A, \<alpha>) \<in> P" 
-  using deriver.cases[OF assms] Nt_map_Tm_eq_Nt_map_TmD
-  by metis
-
 lemma derivers_append_map_Tm:
   assumes "P \<turnstile> \<alpha> \<Rightarrow>r* u"
   shows "P \<turnstile> \<alpha>@map Tm v \<Rightarrow>r* u @ map Tm v"
@@ -317,8 +247,8 @@ lemma derivern_singleton_imp_produced:
     from less(3) obtain \<alpha>' B v where n_steps: "P \<turnstile> [Nt A] \<Rightarrow>r(n) \<alpha>' @ Nt B # map Tm v"
       "P \<turnstile> \<alpha>' @ Nt B # map Tm v \<Rightarrow>r \<alpha> @ Nt X # \<beta>" 
       by (smt (verit) deriver.cases relpowp_Suc_E)
-    then obtain \<gamma> where B_prod: "\<alpha> @ Nt X # \<beta> = \<alpha>' @ \<gamma> @ map Tm v" "(B, \<gamma>) \<in> P"
-      by (metis deriver_imp_handle in_set_conv_decomp syms_split_rightmost)
+    with deriver.cases[OF this(2)] obtain \<gamma> where B_prod: "\<alpha> @ Nt X # \<beta> = \<alpha>' @ \<gamma> @ map Tm v" "(B, \<gamma>) \<in> P"
+      using in_set_conv_decomp syms_split_rightmost by force
     then show thesis proof (cases rule: nonword_eq_append_map_Tm_cases)
       case (1 \<alpha>'' \<beta>')
       then show ?thesis using less(2)[OF _ n_steps(1), of \<alpha>'' \<beta>'] B_prod n_steps(2) by fastforce
@@ -362,32 +292,18 @@ lemma derives_map_Tm_rm_cases[case_names Tms Nt]:
 proof -
   from assms obtain n where derivern: "P \<turnstile> \<alpha> \<Rightarrow>r(n) map Tm w"
     using derivers_iff_derives  by (metis rtranclp_power)
-  show thesis by (cases n) 
+  show thesis by (cases n)
       (use that derivern in simp, use that derivern derivern_imp_last_step in meson)
 qed
-
-lemma deriver_prepend:
-  assumes "P \<turnstile> \<alpha> \<Rightarrow>r \<beta>"
-  shows "P \<turnstile> \<gamma> @ \<alpha> \<Rightarrow>r \<gamma> @ \<beta>"
-  by (metis assms derivern_prepend relpowp_Suc_0)
 
 lemma deriver_prefix_indep:
   assumes "P \<turnstile> \<alpha> @ \<beta> \<Rightarrow>r \<alpha> @ \<gamma>"
     "\<beta> = \<delta> @ Nt A # map Tm w"
   shows "P \<turnstile> \<alpha>' @ \<beta> \<Rightarrow>r \<alpha>' @ \<gamma>"
-  using assms proof cases
-  case (1 A \<zeta> \<delta> w)
-  from this(1)[symmetric] show ?thesis proof (cases rule: rm_eq_append_cases)
-    case (left u v)
-    from this(2) show ?thesis using assms(2) 
-      by (metis Tms_iff_no_Nts in_set_conv_decomp)
-  next
-    case (right \<eta>)
-    with 1 have "P \<turnstile> \<beta> \<Rightarrow>r \<gamma>" 
-      using deriver.intros by fastforce
-    from this[THEN deriver_prepend] show ?thesis by presburger
-  qed
-qed
+  using assms 
+  by (smt (cvc5, dec_internal_enum_inst_sum) Nt_map_Tm_eq_Nt_map_TmD append.assoc
+      deriver.simps same_append_eq)
+
 
 lemma derivers_appendD:
   "(P \<turnstile> \<alpha> @ \<beta> \<Rightarrow>r* \<gamma>) = 
@@ -638,7 +554,6 @@ next
     by (metis Set.set_insert empty_subsetI insert_subset nextl_mono nfa.init nfa_axioms)
 qed
 
-
 lemma eps_subst_states_imp_language_eq_init_final_reachable:
   assumes "nfa.eps M \<subseteq> nfa.states M \<times> nfa.states M"
   shows "language = {w. \<exists>q\<^sub>0 \<in> nfa.init M. \<exists>f \<in> nfa.final M. (q\<^sub>0, w) \<turnstile>* (f, [])}"
@@ -647,27 +562,4 @@ lemma eps_subst_states_imp_language_eq_init_final_reachable:
   by blast
 
 end
-
-subsection \<open>Misc\<close>
-
-lemma prod_substring_imp_Nts_subset:
-  "(A, \<alpha> @ \<beta> @ \<gamma>) \<in> P \<Longrightarrow> Nts_syms \<beta> \<subseteq> Nts P"
-  unfolding Nts_def by fastforce
-
-lemma finite_lists_length_eq_set:
-  assumes "finite A" "finite B"
-  shows "finite {xs|xs n. set xs \<subseteq> A \<and> length xs = n \<and> n \<in> B}"
-proof -
-  have "{xs|xs n. set xs \<subseteq> A \<and> length xs = n \<and> n \<in> B} = 
-    (\<Union>n \<in> B. {xs|xs \<alpha>. set xs \<subseteq> A \<and> length xs = n})" by auto
-  with assms finite_lists_length_eq show ?thesis by auto
-qed
-
-lemma stepcnt_cases [consumes 1, case_names refl step]:
-  assumes "r\<^sup>*\<^sup>* a b"
-    "a = b \<Longrightarrow> P"
-    "\<And>n. (r ^^ Suc n) a b \<Longrightarrow> P"
-  shows P
-  using assms(1) by cases (use assms(2-) rtranclp_imp_relpowp in fastforce)+
-
 end

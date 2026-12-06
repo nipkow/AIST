@@ -1,10 +1,15 @@
+section \<open>The Item Pushdown Automaton\<close>
+
+text \<open>Definition of context-free items and the item pushdown automaton (IPDA), as well as a correctness
+proof for the IPDA.\<close>
+
 theory Item_Pushdown_Automata
   imports 
     Reduced_Cfg
     Generalized_Pushdown_Automata
 begin
 
-section \<open>Context-Free Items\<close>
+subsection \<open>Context-Free Items\<close>
 
 datatype ('n, 't) item = Item 'n  "('n, 't) syms"  "('n, 't) syms" ("[_ \<rightarrow> _ \<cdot> _]")
 
@@ -121,10 +126,10 @@ proof -
   have "{xs|xs \<alpha>. set xs \<subseteq> A \<and> length xs = length \<alpha> \<and> \<alpha> \<in> (Hists_of_items I)}
         = {xs|xs n. set xs \<subseteq> A \<and> length xs = n \<and> n \<in> length ` (Hists_of_items I)}"
     by blast
-  with finite_lists_length_eq_set finite_Hists assms(2) show ?thesis by auto
+  also have "... = (\<Union>n \<in> length ` (Hists_of_items I). {xs|xs. set xs \<subseteq> A \<and> length xs = n})"
+    by auto
+  finally show ?thesis using finite_Hists finite_lists_length_eq finite_Hists assms(2) by force
 qed
-
-subsection \<open>Complete and Noncomplete Items\<close>
 
 definition completes :: "('n, 't) item set \<Rightarrow> ('n, 't) item set" where
   "completes I \<equiv> {i \<in> I. case i of [X \<rightarrow> \<alpha> \<cdot> \<beta>] \<Rightarrow> \<beta> = []}"
@@ -157,7 +162,7 @@ lemma incompletesE [elim]:
   by (metis (mono_tags, lifting) item.case item.exhaust mem_Collect_eq neq_Nil_conv
       set_diff_eq)
 
-section \<open>The Item Pushdown Automaton\<close>
+subsection \<open>IPDA Definition\<close>
 
 definition (in Reduced_Cfg) IPDA :: "(('n, 't) item, 't) gpda" where
   "IPDA \<equiv> let
@@ -174,8 +179,6 @@ locale ipda = Reduced_Cfg G for G :: "('n::fresh0, 't) Cfg" +
   fixes M :: "(('n, 't) item, 't) gpda"
   assumes ipda: "M = Reduced_Cfg.IPDA G"
 begin
-
-subsection \<open>Basic Properties\<close>
 
 lemma states_ipda [simp]:
   "states M = It G'"
@@ -251,8 +254,6 @@ qed
 corollary gpda_IPDA:
   "gpda IPDA"
   using ipda gpda_axioms by presburger
-
-subsection \<open>Step\<close>
 
 lemma shifting [simp]:
   assumes "(A, \<alpha> @ Tm a # \<beta>) \<in> Prods G'"
@@ -335,9 +336,6 @@ lemma step_reaches_final_imp_S:
   assumes "([A \<rightarrow> \<alpha> \<cdot> \<beta>] # \<rho> @ \<sigma>, u) \<turnstile> (final_state # \<sigma>, v)"
   shows "[A \<rightarrow> \<alpha> \<cdot> \<beta>] # \<rho> = [[S \<rightarrow> \<alpha> \<cdot> []], init M]"
   using assms(1) by cases auto
-
-
-subsection \<open>Steps\<close>
 
 lemma step_not_expanding_imp_reaches:
   assumes "(\<rho>, u) \<turnstile> c0" "(\<rho>, u) \<turnstile>(Suc n) c1"

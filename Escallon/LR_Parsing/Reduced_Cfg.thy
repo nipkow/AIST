@@ -1,8 +1,13 @@
+section \<open>Extended and Reduced Grammars\<close>
+
+text \<open>Definition of extended and reduced context-free grammars, as well as a proof that extending a
+grammar preserves both its language and the property of being reduced.\<close>
+
 theory Reduced_Cfg
   imports Auxiliary
 begin
 
-section \<open>Extending a reduced CFG by a new starting symbol S'\<close>
+subsection \<open>Extended Grammars\<close>
 
 locale Extended_Cfg = 
   fixes G :: "('n::fresh0, 't) Cfg"
@@ -237,7 +242,7 @@ next
 qed
 end
 
-section \<open>Reduced Grammars\<close>
+subsection \<open>Reduced Grammars\<close>
 
 definition reduced :: "('n,'t) Cfg \<Rightarrow> bool" where
   "reduced G \<equiv> \<forall>A \<in> Nts (Prods G). useful (Prods G) (Start G) A"  
@@ -278,8 +283,12 @@ qed simp
 lemma reduced_imp_prod_substring_derives_Tms:
   assumes "reduced G" "(A, \<alpha> @ \<beta> @ \<gamma>) \<in> Prods G"
   obtains v where "Prods G \<turnstile> \<beta> \<Rightarrow>* map Tm v"
-  using reduced_imp_Nts_subset_derives_Tms[OF assms(1)]
-   prod_substring_imp_Nts_subset[OF assms(2)] by blast
+proof -
+  from assms(2) have "Nts_syms \<beta> \<subseteq> Nts (Prods G)"
+    unfolding Nts_syms_def Nts_def by fastforce
+  with reduced_imp_Nts_subset_derives_Tms[OF assms(1)] show thesis using that by blast
+qed
+
 
 lemma reduced_imp_prod_singleton_derives_Tms:
   assumes "reduced G" "(A, \<alpha> @ Nt B # \<gamma>) \<in> Prods G"

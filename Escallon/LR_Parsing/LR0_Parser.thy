@@ -1,5 +1,14 @@
 section \<open>The \<open>LR(0)\<close> Parser\<close>
 
+text \<open>The definition of the \<open>LR(0)\<close> parser @{term P\<^sub>0} based on the canonical \<open>LR(0)\<close> automaton
+@{term LR\<^sub>0}, \<open>LR(0)\<close>-adequate and inadequate states. \<open>LR(k)\<close> grammars are also defined.
+
+Sufficient and necessary conditions for a grammar to preserve the \<open>LR(k)\<close> after being extended by a
+new start symbol, a proof of theorem 3.4.2 from the book~\<^cite>\<open>WilhelmSH\<close>, and lastly, a proof that
+the \<open>LR(0)\<close> parser accepts exactly the language of the grammar from which it is constructed.\<close>
+
+subsection \<open>Definition\<close>
+
 theory LR0_Parser 
   imports 
     LR0_Automata
@@ -272,7 +281,7 @@ proposition finite_eps_P0:
   unfolding eps_P0 using finite_eps_P0_reduce finite_eps_P0_finish by blast
 
 
-section \<open>LR(0)-Adequate and Inadequate States\<close>
+subsection \<open>LR(0)-Adequate and Inadequate States\<close>
 
 inductive shift_reduce :: "('n, 't) item set \<Rightarrow> bool" where
   "\<lbrakk>([p], a, ps) \<in> gpda.nxt P\<^sub>0; (p#ps', qs) \<in> gpda.eps P\<^sub>0\<rbrakk> \<Longrightarrow> shift_reduce p"
@@ -347,9 +356,11 @@ lemma P0_complete_imp_reduce:
   obtains qs where "(q#qs, [dfa.nxt LR\<^sub>0 (last (q#qs)) (Nt X), last (q#qs)]) \<in> gpda.eps P\<^sub>0"
     "length qs = length \<alpha>"
 proof -
-  obtain qs where "set qs \<subseteq> dfa.states LR\<^sub>0" "length qs = length \<alpha>"
-    using list_of_subset[of "dfa.states LR\<^sub>0" "length \<alpha>"] assms(3) by blast
-  moreover then have "set (q#qs) \<subseteq> dfa.states LR\<^sub>0"
+  let ?qs = "replicate (length \<alpha>) q"
+
+  have "set ?qs \<subseteq> dfa.states LR\<^sub>0" "length ?qs = length \<alpha>"
+    using assms(3) by auto
+  moreover then have "set (q#?qs) \<subseteq> dfa.states LR\<^sub>0"
     using assms(3) by auto
   ultimately show thesis using that assms(2) unfolding eps_P0 
     using assms(1) eps_P0_reduceI that
@@ -672,7 +683,8 @@ proof
       from Nt(2) have "Prods G' \<turnstile> map Tm u @ Nt Z # map Tm x @ map Tm y 
         \<Rightarrow>r map Tm u @ map Tm v' @ map Tm x @ map Tm y"
         by (metis deriver.intros deriver_imp_in_Prods map_append)
-      from deriver_prepend[OF this, of "\<gamma>' @ \<beta> @ [Tm a]"] show ?thesis by simp 
+      with derivern_prepend[of "Suc 0" "Prods G'" _ _ "\<gamma>' @ \<beta> @ [Tm a]" ]
+      show ?thesis by auto
     qed
     note Y_reliable(1) also note Y_reliable(2)
     also have "Prods G' \<turnstile> \<nu> @ \<delta> @ Tm a # \<alpha> @ map Tm y 
@@ -740,7 +752,7 @@ proof (standard, goal_cases LR)
         using eq_hd_lt_imp_substring[of "\<gamma> @ \<delta>" "map Tm x" "\<alpha> @ \<beta>" "map Tm y"] append.assoc 
       by (metis (no_types, opaque_lifting) append_eq_map_conv map_Tm_inject_iff)
       from this(2) LR(5) have take_eq: "take k x = take k (z@w)" 
-        using take_append take_diff by metis
+        using take_append diff_le_self take_cong_le by fastforce
       moreover from LR(2) have "Prods G' \<turnstile> \<alpha> @ Nt X # map Tm w \<Rightarrow>r \<gamma> @ \<delta> @ map Tm (z@w)"
         by (metis \<alpha>\<beta>_eq(1) append.assoc map_append)
       moreover from deriver have "Prods G' \<turnstile> \<gamma> @ Nt Y # map Tm x \<Rightarrow>r \<gamma> @ \<delta> @ map Tm x"

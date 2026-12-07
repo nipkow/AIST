@@ -1,7 +1,8 @@
 section \<open>The Shift-Reduce Pushdown Automaton\<close>
 
-text \<open>A GPDA which can work as an acceptor for a CFG. We prove its completeness, by which we later
-prove the \<open>LR(0)\<close> parser's completeness w.r.t.\ its grammar. See Escall\'{o}n Tapias, p. 50~\<^cite>\<open>Escallon\<close>.\<close>
+text \<open>Definition of the shift-reduce pushdown automaton (SRPDA) and proof of its completeness
+w.r.t. the grammar from which it is defined. With the SRPDA's completeness, we later prove the
+\<open>LR(0)\<close> parser`s completeness w.r.t.\ its grammar. See Escall\'{o}n Tapias, p. 50~\<^cite>\<open>Escallon\<close>.\<close>
 
 theory Shift_Reduce_PDA
   imports 
